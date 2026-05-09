@@ -21,27 +21,63 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  postgres-keycloak:
+    image: postgres:15
+    container_name: keycloak_db
+    environment:
+      - POSTGRES_DB=keycloak
+      - POSTGRES_USER=${KC_DB_USERNAME}
+      - POSTGRES_PASSWORD=${KC_DB_PASSWORD}
+    volumes:
+      - keycloak_data:/var/lib/postgresql/data
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.0
+    container_name: keycloak_service
+    command: start-dev
+    environment:
+      - KEYCLOAK_ADMIN=${KEYCLOAK_USER}
+      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_PASSWORD}
+
+      - KC_DB=postgres
+      - KC_DB_URL=jdbc:postgresql://postgres-keycloak:5432/keycloak
+      - KC_DB_USERNAME=${KC_DB_USERNAME}
+      - KC_DB_PASSWORD=${KC_DB_PASSWORD}
+
+      - KC_HOSTNAME_STRICT=false
+      - KC_HTTP_RELATIVE_PATH=/auth
+    ports:
+      - "9090:8080"
+    depends_on:
+      - postgres-keycloak
+
   app:
     build: .
     container_name: task_manager_app
     ports:
       - "8080:8080"
+      - "5005:5005"
     depends_on:
       db:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     env_file:
       - .env
     environment:
       SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
-
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+      # Конфигурация Keycloak для Spring Boot
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/auth/realms/task-manager-realm
 
       APP_JWT_SECRET: ${APP_JWT_SECRET}
       APP_JWT_EXPIRATIONMS: ${APP_JWT_EXPIRATIONMS}
-
+      APP_KEYCLOAK_EXTERNAL_AUTH_SERVER_URI: http://localhost:9090/auth/realms/task-manager-realm/protocol/openid-connect/token
+      APP_KEYCLOAK_INTERNAL_AUTH_SERVER_URI: http://keycloak:8080/auth/realms/task-manager-realm
 volumes:
   postgres_data:
+  keycloak_data:

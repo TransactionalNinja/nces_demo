@@ -1,7 +1,6 @@
 package com.example.tasker.model.core;
 
 import com.example.tasker.model.auth.User;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -43,7 +42,7 @@ public class Task {
 
     @ManyToOne
     @JoinColumn(name = "assignee_id")
-    @Schema(description = "Исполнитель задачи", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @Schema(description = "Исполнитель задачи. \"assignee\": { \"id\": 1}", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private User assignee;
 
     @CreationTimestamp

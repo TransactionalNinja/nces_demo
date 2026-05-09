@@ -34,24 +34,23 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             return;
         }
 
+        String jwt = authHeader.substring(7);
         String username = null;
-        String jwt = null;
 
-        if (authHeader.startsWith(BEARER)) {
-            jwt = authHeader.substring(7);
+        try {
             username = jwtUtils.getUserNameFromJwtToken(jwt);
-        }
 
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
+            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
 
-            if (jwtUtils.validateJwtToken(jwt)) {
-                UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities());
-                authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                if (jwtUtils.validateJwtToken(jwt)) {
+                    UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                            userDetails, null, userDetails.getAuthorities());
+                    authenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+                }
             }
-        }
+        } catch (Exception ignored) {}
         filterChain.doFilter(request, response);
     }
 }

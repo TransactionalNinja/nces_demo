@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -40,6 +41,13 @@ public class TaskController {
             @RequestParam(required = false) Long assigneeId,
             @RequestParam(required = false) Long authorId) {
         return ResponseEntity.status(200).body(taskService.getTasks(status, assigneeId, authorId));
+    }
+    @GetMapping("/whoami")
+    public String whoAmI(@AuthenticationPrincipal Object principal) {
+        if (principal instanceof Jwt jwt) {
+            return "Keycloak User: " + jwt.getClaimAsString("preferred_username");
+        }
+        return "Internal User: " + principal.toString();
     }
 
     @PreAuthorize("@taskSecurity.isAuthorOrAdmin(#id, authentication.principal)")
